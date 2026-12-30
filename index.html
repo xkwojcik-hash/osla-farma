@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<title>Ośla Farma</title>
+<meta name="claude:search" content="Spokojna gra logiczna po polsku. Osiołek sam idzie przez labirynt z żywopłotów, a gracz przenosi marchewki z grządki na ścieżkę, żeby skręcał we właściwą stronę i trafił do szopy z sianem. Dwanaście poziomów, coraz większe labirynty, do pięciu osiołków i trzech zajęcy. Zielony ogród widziany z góry, rysowane zwierzęta, bez limitu czasu, z ograniczoną liczbą marchewek. Maze puzzle, donkey and carrot game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{--deep:#1f4a35;--mid:#2c6446;--path:#f0d9a4;--ink:#fff6df;--car:#ff8a2a;--dark:#3a2413}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--deep);color:var(--ink);font:500 16px/1.35 'Baloo 2',ui-rounded,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:700 17px/1 'Baloo 2',ui-rounded,system-ui,sans-serif;min-height:44px;border:0;border-radius:14px;padding:4px 16px 0;background:var(--mid);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:8px 16px 0}
+h1{font-size:clamp(19px,5.2vw,30px);font-weight:800;line-height:1.05;margin:4px auto 0 0}
+#lv{display:flex;gap:4px;align-items:center}#lv button{width:44px;padding:0 0 3px;font-size:26px}#lv button:disabled{opacity:.35}#ln{min-width:54px;white-space:nowrap;text-align:center;font-weight:800;font-size:19px}
+.row{display:flex;gap:12px;align-items:center;padding:4px 16px}#left{flex:none;margin-left:auto;background:var(--path);color:var(--dark);border-radius:12px;padding:5px 11px 3px;text-align:center;font-size:14px;line-height:1.1}#left b{display:block;font-size:22px;line-height:1}
+#msg{margin:0;min-height:44px;max-width:720px;line-height:1.3}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+footer{display:flex;gap:8px;padding:6px 16px max(10px,env(safe-area-inset-bottom));justify-content:center}
+footer button{flex:1;max-width:170px}#go{background:var(--car);color:var(--dark);flex:1.5;font-size:20px}
+.pop{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#12301fb8;overflow:auto;z-index:2}.pop[hidden]{display:none}
+.card{background:var(--path);color:var(--dark);border-radius:24px;padding:20px 22px;max-width:430px;width:100%}
+.card h2{margin:0 0 6px;font-size:30px;line-height:1.05}.card p{margin:0 0 10px;font-size:17px}.card ul{margin:0 0 14px;padding-left:20px}.card li{margin:5px 0}
+.card button{background:var(--mid);width:100%;margin-top:6px}.card .main{background:var(--car);color:var(--dark)}
+@media(max-width:480px){footer{gap:6px;padding-inline:10px}footer button{padding:3px 4px 0;font-size:15px}}
+@media(max-height:480px){#msg{min-height:0}header{padding-top:4px}}
+</style>
+<header><h1>Ośla Farma</h1><nav id="lv" aria-label="Poziomy"><button id="lp" aria-label="Poprzedni poziom">‹</button><span id="ln"></span><button id="lx" aria-label="Następny poziom">›</button></nav></header>
+<div class="row"><p id="msg" aria-live="polite"></p><div id="left"></div></div>
+<main id="stage"><canvas id="c" aria-label="Labirynt z osiołkiem i grządka marchewek"></canvas></main>
+<footer><button id="re">Od nowa</button><button id="go">Idź!</button><button id="sp" aria-label="Tempo gry">Tempo 1×</button><button id="hp">Zasady</button></footer>
+<div class="pop" id="help" hidden><div class="card"><h2>Jak myśli osiołek</h2><ul>
+<li>Idzie prosto, dopóki może. Nie spieszy się i czasem przystaje, żeby ziewnąć albo ponucić.</li><li>Przy ścianie osiołki szare, białe i grafitowe skręcają w prawo, a brązowe i rude w lewo. Jeśli się nie da, skręca w drugą stronę, a w ślepym zaułku zawraca.</li>
+<li>Marchewkę widzi tylko na polu obok siebie. Idzie po nią, zjada ją i rusza dalej w tę samą stronę.</li>
+<li>Po kapuście idzie prosto albo skręca. Tego nikt nie wie, nawet on.</li>
+<li>Zając porywa marchewki leżące na ścieżce i zanosi je do nory.</li></ul>
+<p>Marchewki odrastają, ale ich liczba jest ograniczona. Gdy się skończą, a osiołki same nie trafią do szopy, trzeba zacząć od nowa.</p><p>Przeciągnij je na ścieżkę albo dotknij marchewki, a potem pola. Możesz to robić także podczas pauzy.</p><button class="main" id="hx">Rozumiem</button></div></div>
+<div class="pop" id="lose" hidden><div class="card"><h2>Marchewki się skończyły</h2><p id="lt"></p><button class="main" id="lr">Spróbuj jeszcze raz</button><button id="ls">Pomiń ten poziom</button></div></div>
+<div class="pop" id="win" hidden><div class="card"><h2 id="wh"></h2><p id="wt"></p><button class="main" id="wn"></button><button id="wr">Jeszcze raz</button></div></div>
+<script>{
+const LEVELS=[
+{"map":["#########","#.......#","#####.#.#","#.......#","#######.#","#.#.....#","#.#.#.#.#","#...#...#","#########"],"home":[1,3],"donkeys":[{"x":1,"y":5,"d":2,"p":1}],"cab":[],"burrows":[],"q":3},
+{"map":["#########","#.....#.#","#.#.#.#.#","#...#.#.#","#.#.###.#","#...#...#","#.#.###.#","#.#.....#","#.#.###.#","#...#...#","#########"],"home":[5,5],"donkeys":[{"x":3,"y":5,"d":3,"p":1}],"cab":[[1,3],[3,7]],"burrows":[],"q":6},
+{"map":["###########","#.....#...#","###.#.#.###","#...#.#...#","#.###.###.#","#.#.#.....#","###.#####.#","#.........#","#.#.#.#.#.#","#.........#","###########"],"home":[1,5],"donkeys":[{"x":3,"y":7,"d":0,"p":1}],"cab":[[3,1]],"burrows":[[9,1]],"q":4},
+{"map":["###########","#.....#...#","#.###.#.#.#","#...#...#.#","#.#.#####.#","#.#...#...#","#.#.#.#.###","#.........#","###.#.#####","#.....#...#","#.#.###.###","#.........#","###########"],"home":[9,9],"donkeys":[{"x":9,"y":5,"d":0,"p":1},{"x":5,"y":7,"d":1,"p":-1}],"cab":[[3,7],[1,3]],"burrows":[],"q":7},
+{"map":["###########","#.........#","#.###.#.#.#","#...#...#.#","#.#.#.###.#","#.#.#...#.#","#.#.#####.#","#.#.....#.#","#.###.#.#.#","#...#.....#","#.#.#.###.#","#.....#...#","###########"],"home":[7,5],"donkeys":[{"x":1,"y":5,"d":2,"p":1},{"x":3,"y":7,"d":0,"p":-1}],"cab":[[5,3],[1,3]],"burrows":[[7,11]],"q":8},
+{"map":["###########","#.#.......#","#.#.#.#.###","#...#.....#","#.#.#####.#","#.........#","#.#######.#","#...#.....#","#.#.#.#####","#.#.......#","#.#.#####.#","#.....#...#","###########"],"home":[7,11],"donkeys":[{"x":3,"y":5,"d":3,"p":1},{"x":1,"y":9,"d":2,"p":-1}],"cab":[[5,9],[3,11]],"burrows":[[1,1],[9,1]],"q":6},
+{"map":["#############","#...........#","#.#########.#","#.#.......#.#","#.#.#.###.#.#","#.#.........#","#.#.#.#.###.#","#...#.#.#.#.#","###.#.#.#.#.#","#.......#...#","#.#.###.#.###","#...#...#...#","#############"],"home":[9,7],"donkeys":[{"x":5,"y":5,"d":0,"p":1},{"x":3,"y":9,"d":0,"p":-1},{"x":1,"y":11,"d":1,"p":1}],"cab":[[3,7],[5,3]],"burrows":[[5,11]],"q":6},
+{"map":["#############","#...........#","#.#########.#","#...........#","###.#.###.#.#","#...#.#.....#","#.###.#####.#","#...#.......#","#.#####.#.#.#","#...#...#...#","#.#.#.###.#.#","#.#.#.#...#.#","#.#.#.#.#.#.#","#.....#.#...#","#############"],"home":[3,7],"donkeys":[{"x":11,"y":9,"d":3,"p":1},{"x":9,"y":11,"d":0,"p":-1},{"x":9,"y":1,"d":3,"p":1}],"cab":[[3,3],[3,13],[9,7]],"burrows":[[7,5],[7,13]],"q":10},
+{"map":["#############","#...........#","#.#.#.#.#.#.#","#.........#.#","#.#####.#.#.#","#.#.......#.#","#.#####.#.#.#","#.......#.#.#","#########.#.#","#.......#...#","###.#####.###","#...#...#.#.#","#.###.#.#.#.#","#.....#.....#","#############"],"home":[3,5],"donkeys":[{"x":11,"y":9,"d":3,"p":1},{"x":9,"y":1,"d":1,"p":-1},{"x":1,"y":1,"d":2,"p":1},{"x":11,"y":3,"d":2,"p":-1}],"cab":[[7,5],[7,1],[1,3]],"burrows":[[1,9],[7,9]],"q":17},
+{"map":["###############","#.....#.......#","#####.#.#####.#","#...#.#.......#","#.#.#.#.#.#.#.#","#.....#.#.#.#.#","#.###.###.#.#.#","#.........#...#","###.#######.#.#","#.#.........#.#","#.#.#.###.###.#","#...#.........#","#.###.#.#######","#.....#.......#","###############"],"home":[13,13],"donkeys":[{"x":9,"y":3,"d":2,"p":1},{"x":11,"y":7,"d":2,"p":-1},{"x":5,"y":3,"d":2,"p":1},{"x":3,"y":7,"d":2,"p":-1}],"cab":[[5,9],[1,11],[13,3]],"burrows":[[1,1],[7,5]],"q":14},
+{"map":["###############","#...........#.#","#.#.###.###.#.#","#.#.....#.....#","#####.#.###.#.#","#.........#...#","#.#.#.#.#.###.#","#.......#...#.#","#######.#.#.###","#.....#.#.#...#","#.###.#.#.###.#","#...#...#.#...#","###.#######.#.#","#...#...#...#.#","#.#.#.#.#.#.#.#","#.....#...#...#","###############"],"home":[9,3],"donkeys":[{"x":3,"y":1,"d":3,"p":1},{"x":11,"y":7,"d":2,"p":-1},{"x":7,"y":9,"d":0,"p":1},{"x":1,"y":11,"d":1,"p":-1},{"x":11,"y":13,"d":2,"p":1}],"cab":[[7,1],[9,7],[3,13]],"burrows":[[13,1],[1,3]],"q":18},
+{"map":["###############","#.#...........#","#.#.#.###.#.#.#","#...#.#.#.....#","#.#.###.#.#.#.#","#.#.......#.#.#","#.#####.#.###.#","#.#.....#...#.#","#.#.#.#####.#.#","#.#.#.....#...#","#.#.###.#.#.#.#","#.#...#.#.#...#","#.###.#.#####.#","#...#.#.....#.#","#.###.#.###.#.#","#.........#...#","###############"],"home":[5,3],"donkeys":[{"x":3,"y":7,"d":1,"p":1},{"x":1,"y":9,"d":2,"p":-1},{"x":7,"y":9,"d":2,"p":1},{"x":5,"y":13,"d":2,"p":-1},{"x":11,"y":15,"d":0,"p":1}],"cab":[[9,1],[13,9],[1,13],[7,13]],"burrows":[[1,1],[11,5],[9,11]],"q":17}];
+const $=i=>document.getElementById(i),D=[[0,-1],[1,0],[0,1],[-1,0]];
+const TXT=['Przeciągnij marchewkę z grządki na ścieżkę. Osiołek skręci, gdy zobaczy ją na polu obok.','Uwaga na kapustę! Po niej osiołek pójdzie prosto albo skręci. Nie masz na to wpływu.','Zając też lubi marchewki. Kładź je tuż przed osiołkiem, bo z daleka mogą zniknąć.','Dwa osiołki, jedna szopa z sianem. Szary przy ścianie woli skręcać w prawo, a brązowy w lewo.','Dwa osiołki i zając. Marchewek jest tylko tyle, ile trzeba, z małym zapasem.','Teraz zające są dwa. Każdy ma swoją norę.','Trzy osiołki. Biały chodzi tak jak szary: przy ścianie skręca w prawo.','Trzy osiołki i dwa zające. Pauza pomaga pomyśleć.','Cztery osiołki. Rudy chodzi tak jak brązowy: przy ścianie skręca w lewo.','Większy ogród, cztery osiołki, dwa zające.','Pięć osiołków! Grafitowy przy ścianie skręca w prawo.','Pięć osiołków i trzy zające. Powodzenia!'];
+const STEP=1.9,EATC=2.6,EATK=3.4,REST=2.4,HOP=1.1,GROW=24,CABBACK=35,BEDS=6;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cv=$('c'),cx=cv.getContext('2d');let W=0,H=0,cs=30,ox=0,oy=0,bg=null,beds=[],br=30;
+let n=0,L,g,ds,cars,cabs,hares,gr,left,over,outT,run=false,speed=1,time=0,drag=null,sel=null,done=0,fx=[];
+const open=(x,y)=>!!g[y]&&!!g[y][x]&&g[y][x]!='#',key=(x,y)=>x+','+y;
+const isHome=(x,y)=>x==L.home[0]&&y==L.home[1];
+
+function load(i){n=i;L=LEVELS[i];g=L.map;time=0;run=false;drag=sel=null;done=0;fx=[];
+ ds=L.donkeys.map((s,k)=>({x:s.x,y:s.y,fx:s.x,fy:s.y,dir:s.d,pref:s.p,st:'think',t:0,face:s.d==3?-1:1,k,ac:0,c:0,b:0,w:0}));
+ cars=new Map();cabs=L.cab.map(c=>({x:c[0],y:c[1],g:1}));
+ hares=L.burrows.map((b,i)=>({b,x:b[0],y:b[1],fx:b[0],fy:b[1],dir:0,st:'hole',t:-3-i*4,face:1,has:0}));left=L.q;over=false;outT=0;
+ gr=Array.from({length:BEDS},(_,k)=>k<3?1:0);sow();gr=gr.map((v,k)=>v>0&&v<1?.75-(k-3)*.3:v);
+ $('msg').textContent=TXT[i];$('win').hidden=$('lose').hidden=true;btn();cnt();
+ $('ln').textContent=(i+1)+' / '+LEVELS.length;$('lp').disabled=!i;$('lx').disabled=i==LEVELS.length-1;try{localStorage.osiolek=i}catch(e){}size()}
+/* marchewki: left = ile jeszcze moze wykielkowac */
+function sow(){gr=gr.map((v,k)=>v==0&&left>0&&!(drag&&drag.bed===k)?(left--,.001):v)}
+let shown='';function cnt(){const c=left+gr.filter(v=>v>0&&v<1).length;if(c+''!==shown){shown=c+'';$('left').innerHTML='Odrośnie<b>'+c+'</b>'}}
+function back(){let k=gr.indexOf(0);if(k<0){k=gr.findIndex(v=>v<1);if(k<0)return false;left++}gr[k]=1;return true}
+function canHome(d,max){const o=(x,y,e)=>open(x+D[e][0],y+D[e][1]);let q=[[d.x,d.y,d.dir,d.ac||(d.st=='eat'&&d.food=='k')]],seen=new Set();
+ for(let m=0;m<=max&&q.length;m++){const nx=[];for(const[x,y,e,a]of q){if(isHome(x,y)||(!a&&D.some(v=>isHome(x+v[0],y+v[1]))))return true;const k=x+','+y+','+e;if(seen.has(k))continue;seen.add(k);
+   const r=(e+1)%4,l=(e+3)%4,b=(e+2)%4,s=[e,r,l].filter(f=>o(x,y,f)),opt=a||cabs.some(c=>c.x==x&&c.y==y)?(s.length?s:[b]):[[e,d.pref>0?r:l,d.pref>0?l:r,b].find(f=>o(x,y,f))];opt.forEach(f=>nx.push([x+D[f][0],y+D[f][1],f,0]))}q=nx}return false}
+function lose(){over=true;run=false;btn();const h=ds.filter(d=>d.st=='home').length;$('lt').textContent=(ds.length>1?'W szopie: '+h+' z '+ds.length+'. ':'')+'Bez marchewek '+(ds.length-h>1?'osiołki same już tam nie trafią':'osiołek sam już tam nie trafi')+'.';$('lose').hidden=false;$('lr').focus()}
+function btn(){$('go').textContent=run?'Pauza':time?'Dalej':'Idź!'}
+
+/* zasady ruchu */
+function choose(d){const o=e=>open(d.x+D[e][0],d.y+D[e][1]),r=(d.dir+1)%4,l=(d.dir+3)%4,b=(d.dir+2)%4;
+ const order=[d.dir,d.pref>0?r:l,d.pref>0?l:r,b];
+ if(d.ac){d.ac=0;const f=[d.dir,r,l].filter(o);return f.length?f[Math.floor(Math.random()*f.length)]:b}
+ for(const e of order)if(isHome(d.x+D[e][0],d.y+D[e][1]))return e;
+ for(const e of order)if(cars.has(key(d.x+D[e][0],d.y+D[e][1])))return e;
+ return order.find(o)}
+function step(d,e){d.dir=e;if(e==1)d.face=1;if(e==3)d.face=-1;d.fx=d.x;d.fy=d.y;d.x+=D[e][0];d.y+=D[e][1];d.st='walk'}
+function upD(d,dt){if(d.st=='home')return;d.t+=dt;
+ if(d.st=='think'){const e=choose(d);step(d,e);return}
+ if(d.st=='rest'){if(d.t>=REST){d.t=0;step(d,choose(d))}return}
+ if(d.st=='walk'&&d.t>=STEP){d.t-=STEP;d.fx=d.x;d.fy=d.y;
+  if(isHome(d.x,d.y)){d.st='home';done++;if(done==ds.length)setTimeout(win,900,L);return}
+  const k=key(d.x,d.y),cb=cabs.find(c=>c.x==d.x&&c.y==d.y&&c.g>=1);
+  if(cars.has(k)){cars.delete(k);d.st='eat';d.food='m';d.t=0;d.c++}
+  else if(cb){cb.g=0;d.st='eat';d.food='k';d.t=0;d.b++}
+  else if(++d.w>5&&Math.random()<.22){d.w=0;d.st='rest';d.mood=Math.random()<.5?'z':'n';d.t=0}
+  else{d.st='think';step(d,choose(d))}}
+ else if(d.st=='eat'&&d.t>=(d.food=='m'?EATC:EATK)){
+  const cb=d.food=='m'&&cabs.find(c=>c.x==d.x&&c.y==d.y&&c.g>=1);d.t=0;
+  if(cb){cb.g=0;d.food='k';d.b++;return}
+  if(d.food=='k')d.ac=1;step(d,choose(d))}}
+function bfs(x,y,goal,max){const q=[[x,y,-1,0]],s=new Set([key(x,y)]);for(const[a,b,f,m]of q){if(m&&goal(a,b))return f;if(m>=max)continue;
+  for(let e=0;e<4;e++){const u=a+D[e][0],v=b+D[e][1];if(open(u,v)&&!isHome(u,v)&&!s.has(key(u,v))){s.add(key(u,v));q.push([u,v,m?f:e,m+1])}}}return -1}
+function upH(h,dt){h.t+=dt;if(h.st=='hole'){if(h.t>5){h.st='go';h.t=0;h.has=0;hm(h)}return}
+ if(h.t<HOP)return;h.t=0;h.fx=h.x;h.fy=h.y;const k=key(h.x,h.y);
+ if(!h.has&&cars.has(k)){cars.delete(k);h.has=1}
+ if(h.has&&h.x==h.b[0]&&h.y==h.b[1]){h.st='hole';h.t=0;return}hm(h)}
+function hm(h){let e;if(h.has)e=bfs(h.x,h.y,(a,b)=>a==h.b[0]&&b==h.b[1],99);
+ else{e=bfs(h.x,h.y,(a,b)=>cars.has(key(a,b)),3);if(e<0){const f=[0,1,2,3].filter(e=>open(h.x+D[e][0],h.y+D[e][1])&&!isHome(h.x+D[e][0],h.y+D[e][1])),u=f.filter(e=>e!=(h.dir+2)%4),p=u.length?u:f;e=p[Math.floor(Math.random()*p.length)]}}
+ if(e<0)return;h.dir=e;if(e==1)h.face=1;if(e==3)h.face=-1;h.fx=h.x;h.fy=h.y;h.x+=D[e][0];h.y+=D[e][1]}
+function tick(dt){time+=dt;ds.forEach(d=>upD(d,dt));hares.forEach(h=>upH(h,dt));
+ gr=gr.map(v=>v>0?Math.min(1,v+dt/GROW):0);sow();cnt();
+ if(!left&&!drag&&!cars.size&&gr.every(v=>v==0)&&done<ds.length){if(!outT)$('msg').textContent='To była ostatnia marchewka. Dalej osiołki idą same.';outT+=dt;if(!over&&ds.some(d=>d.st!='home'&&!canHome(d,30-outT/STEP)))lose()}
+ cabs.forEach(c=>{if(c.g<1&&!ds.some(d=>d.x==c.x&&d.y==c.y))c.g=Math.min(1,c.g+dt/CABBACK)})}
+function win(l){if(l!=L||done<ds.length)return;run=false;btn();const c=ds.reduce((a,d)=>a+d.c,0),b=ds.reduce((a,d)=>a+d.b,0),two=ds.length>1;
+ $('wh').textContent=two?'Osiołki są już w sianie!':'Osiołek jest już w sianie!';
+ $('wt').textContent=(two?'Zjadły':'Zjadł')+' po drodze: marchewki – '+c+(L.cab.length?', kapusta – '+b:'')+'.';
+ $('wn').textContent=n<LEVELS.length-1?'Następny poziom':'Od pierwszego poziomu';$('win').hidden=false;$('wn').focus()}
+
+/* układ */
+function size(){const r=$('stage').getBoundingClientRect(),p=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;if(!W||!H)return;cv.width=W*p;cv.height=H*p;cx.setTransform(p,0,0,p,0,0);
+ const C=g[0].length,R=g.length,side=W>H*1.05;
+ if(side){const gw=Math.min(190,W*.24);cs=Math.min((W-gw-40)/C,(H-12)/R,64);br=Math.min(gw/2,(H-20)/3,86);const tw=cs*C+18+br*2;ox=(W-tw)/2;oy=(H-cs*R)/2;
+  const gx=ox+cs*C+18,gy=(H-br*3)/2;beds=gr.map((_,k)=>({x:gx+br*(k%2+.5),y:gy+br*(Math.floor(k/2)+.5)}))}
+ else{br=Math.min((W-24)/BEDS,H*.16,84);cs=Math.min((W-12)/C,(H-br-22)/R,64);const th=cs*R+12+br;ox=(W-cs*C)/2;oy=Math.max(2,(H-th)/2);
+  const gx=(W-br*BEDS)/2,gy=oy+cs*R+12;beds=gr.map((_,k)=>({x:gx+br*(k+.5),y:gy+br/2}))}
+ bg=document.createElement('canvas');bg.width=W*p;bg.height=H*p;const b=bg.getContext('2d');b.scale(p,p);ground(b)}
+const px=x=>ox+(x+.5)*cs,py=y=>oy+(y+.5)*cs;
+const el=(c,x,y,a,b,f,r=0)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,r,0,7);c.fill()};
+const rr=(c,x,y,w,h,r,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
+const rnd=s=>{const v=Math.sin(s*127.1+n*31)*43758.5;return v-Math.floor(v)};
+function ground(c){const C=g[0].length,R=g.length;
+ for(let i=0;i<90;i++)el(c,rnd(i)*W,rnd(i+200)*H,14+rnd(i+9)*30,8+rnd(i+5)*12,i%2?'#22503a':'#1c4430');
+ rr(c,ox-3,oy-1,cs*C+6,cs*R+8,cs*.45,'#122f20');rr(c,ox-3,oy-3,cs*C+6,cs*R+6,cs*.45,'#2f7048');
+ for(let y=0;y<R;y++)for(let x=0;x<C;x++)if(g[y][x]!='#'){c.fillStyle='#f0d9a4';c.fillRect(ox+x*cs-.5,oy+y*cs-.5,cs+1,cs+1);
+   if(!open(x,y-1)){c.fillStyle='#d3b577';c.fillRect(ox+x*cs-.5,oy+y*cs,cs+1,cs*.2)}
+   if(!open(x-1,y)){c.fillStyle='#d3b57799';c.fillRect(ox+x*cs,oy+y*cs,cs*.12,cs)}
+   for(let k=0;k<3;k++)el(c,ox+(x+.15+rnd(x*9+y*57+k)*.7)*cs,oy+(y+.3+rnd(x*5+y*31+k*7)*.6)*cs,cs*.045,cs*.03,'#dcc089')}
+ for(let y=0;y<R;y++)for(let x=0;x<C;x++)if(g[y][x]=='#'){const X=ox+x*cs,Y=oy+y*cs;
+   for(let k=0;k<4;k++){const a=X+(k%2?.73:.27)*cs,b=Y+(k>1?.7:.24)*cs,r=cs*(.27+rnd(x*3+y*17+k)*.05);el(c,a,b+cs*.05,r,r*.95,'#24593a');el(c,a,b,r,r*.88,'#3a8552');el(c,a-r*.2,b-r*.25,r*.55,r*.42,'#56a565')}
+   const q=rnd(x*13+y*71);if(q>.86){const f=q>.93?'#ffd9e6':'#fff3b8';for(let k=0;k<5;k++)el(c,X+cs*.5+Math.cos(k*1.257)*cs*.09,Y+cs*.45+Math.sin(k*1.257)*cs*.09,cs*.06,cs*.06,f);el(c,X+cs*.5,Y+cs*.45,cs*.05,cs*.05,'#f2a531')}}
+ for(const q of L.burrows){const X=px(q[0]),Y=py(q[1]);el(c,X,Y+cs*.05,cs*.46,cs*.38,'#b98d54');el(c,X,Y+cs*.08,cs*.34,cs*.26,'#4a2d17')}
+ const a=beds[0],z=beds[BEDS-1];rr(c,a.x-br/2-4,a.y-br/2+2,z.x-a.x+br+8,z.y-a.y+br+4,16,'#122f20');rr(c,a.x-br/2-4,a.y-br/2-2,z.x-a.x+br+8,z.y-a.y+br+4,16,'#a9713d');rr(c,a.x-br/2+1,a.y-br/2+3,z.x-a.x+br-2,z.y-a.y+br-6,12,'#6b4324');
+ beds.forEach(b=>{el(c,b.x,b.y+br*.2,br*.42,br*.2,'#4f2f18');el(c,b.x,b.y+br*.15,br*.4,br*.17,'#855630')})}
+
+/* rysunki */
+function carrot(c,x,y,s,rot=0,bite=0){c.save();c.translate(x,y);c.rotate(rot);c.scale(s,s);
+ c.strokeStyle='#4fae4d';c.lineWidth=.09;c.lineCap='round';for(const a of[-.22,0,.22]){c.beginPath();c.moveTo(0,-.25);c.quadraticCurveTo(a*.6,-.45,a,-.6);c.stroke()}
+ c.beginPath();c.rect(-1,-1,2,1.52-bite);c.clip();
+ c.fillStyle='#ff8a2a';c.beginPath();c.moveTo(-.2,-.22);c.quadraticCurveTo(0,-.38,.2,-.22);c.quadraticCurveTo(.17,.2,0,.5);c.quadraticCurveTo(-.17,.2,-.2,-.22);c.fill();
+ c.fillStyle='#e06a12';c.beginPath();c.moveTo(.2,-.22);c.quadraticCurveTo(.17,.2,0,.5);c.quadraticCurveTo(.08,.1,.06,-.3);c.fill();
+ c.strokeStyle='#c9570c';c.lineWidth=.035;for(const v of[-.1,.05,.2]){c.beginPath();c.moveTo(-.13+Math.max(0,v)*.2,v);c.lineTo(0,v+.02);c.stroke()}c.restore()}
+function cabbage(c,x,y,s){el(c,x,y+s*.3,s*.4,s*.12,'#0003');for(const[a,b,r,f]of[[-.2,.08,.27,'#5fae5a'],[.2,.08,.27,'#4f9d50'],[0,-.02,.31,'#8fd077'],[-.05,-.06,.2,'#c4ec9d']])el(c,x+a*s,y+b*s,r*s,r*s*.92,f);
+ c.strokeStyle='#eefbd0';c.lineWidth=s*.03;c.beginPath();c.moveTo(x-s*.02,y+s*.2);c.quadraticCurveTo(x-s*.06,y-s*.05,x-s*.12,y-s*.2);c.moveTo(x,y+s*.08);c.lineTo(x+s*.13,y-s*.08);c.stroke()}
+function donkey(c,x,y,s,d,ph,eat){const yawn=d.st=='rest'&&d.mood=='z'?Math.sin(Math.min(1,d.t/REST)*Math.PI):0;const P=[{b:'#a3a0ad',d:'#7b7889',m:'#f4efe8',h:'#4a4656'},{b:'#8a5230',d:'#653a1f',m:'#f1dcbf',h:'#40220f'},{b:'#f2efe9',d:'#c9c3bb',m:'#ffffff',h:'#77727a'},{b:'#dd8f4a',d:'#b56c2d',m:'#fff0d6',h:'#7c4315'},{b:'#5c5a69',d:'#413f4d',m:'#d9d5dc',h:'#23212b'}][d.k];
+ c.save();c.translate(x,y);c.scale(s/100,s/100);el(c,0,2,40,10,'#0003');
+ const sw=Math.sin(ph)*9,bob=Math.abs(Math.sin(ph))*-3,hd=eat?14+Math.sin(eat*13)*5:0;
+ const leg=(a,b,f)=>{rr(c,a,-28+Math.min(0,b),11,30,4,f);rr(c,a,-4+Math.min(0,b),11,7,3,P.h)};
+ const eye=(a,b)=>{el(c,a,b,5,6,'#fff');el(c,a+1,b+1,3.2,4.2,'#23160e');el(c,a+2,b-1,1.3,1.3,'#fff');c.fillStyle=P.d;c.beginPath();c.ellipse(a,b-.3,5.8,6.6+yawn*3,0,Math.PI,0);if(yawn>.4)c.ellipse(a,b,5.8,6.6,0,0,7);c.fill()};
+ if(d.dir==1||d.dir==3){c.scale(d.face,1);
+  c.save();c.translate(-34,-52+bob);c.rotate(.35+sw*.02);rr(c,-4,0,5,26,2,P.d);el(c,-2,28,5,8,P.h);c.restore();
+  leg(-28+sw,-sw,P.d);leg(16-sw,sw,P.d);leg(-20-sw,sw,P.b);leg(8+sw,-sw,P.b);
+  rr(c,-38,-64+bob,68,42,20,P.b);el(c,-4,-29+bob,24,7,P.m);
+  c.translate(0,bob);c.fillStyle=P.b;c.beginPath();c.moveTo(4,-58);c.lineTo(28,-92+hd);c.lineTo(48,-74+hd);c.lineTo(30,-36);c.fill();
+  c.strokeStyle=P.h;c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(2,-63);c.quadraticCurveTo(12,-76,25,-96+hd);c.stroke();
+  c.translate(38,-84+hd);const w=calm?0:Math.sin(ph*.5)*.08;
+  el(c,-12,-28,7,23,P.d,-.35+w);el(c,-1,-30,8,24,P.b,.05-w);el(c,-1,-28,4,16,'#eab9a6',.05-w);
+  el(c,6,-2,24,17,P.b,.35);el(c,22,6,14,12,P.m,.2);el(c,28,1,2,2.6,P.h);c.strokeStyle=P.h;c.lineWidth=2;c.beginPath();c.moveTo(13,8);c.quadraticCurveTo(21,19,32,9);c.stroke();if(yawn>.1)el(c,24,13,6,8*yawn,'#8a2f2a');eye(6,-7)}
+ else{const back=d.dir==0;leg(-22,sw,P.d);leg(11,-sw,P.d);rr(c,-28,-66+bob,56,50,24,P.b);c.translate(0,bob);
+  const head=()=>{c.save();c.translate(0,-80+(back?-hd*.45:hd));for(const q of[-1,1]){el(c,q*16,-28,8,24,P.b,q*.3);if(!back)el(c,q*16,-26,4,16,'#eab9a6',q*.3)}
+   el(c,0,0,22,24,P.b);el(c,0,-20,9,10,P.h);if(!back){el(c,0,14,17,13,P.m);el(c,-6,11,2,3,P.h);el(c,6,11,2,3,P.h);c.strokeStyle=P.h;c.lineWidth=2;c.beginPath();c.moveTo(-9,17);c.quadraticCurveTo(0,26,9,17);c.stroke();if(yawn>.1)el(c,0,20,6,7*yawn,'#8a2f2a');eye(-10,-5);eye(9,-5)}else{c.strokeStyle=P.h;c.lineWidth=9;c.beginPath();c.moveTo(0,-20);c.lineTo(0,16);c.stroke()}c.restore()};
+  if(!back)el(c,0,-28,16,10,P.m);head();if(back){el(c,0,-38,26,22,P.b);c.save();c.translate(0,-50);c.rotate(sw*.03);rr(c,-3,0,6,28,3,P.d);el(c,0,30,6,8,P.h);c.restore()}}
+ c.restore()}
+function bunny(c,x,y,s,h,hop){c.save();c.translate(x,y);el(c,0,0,s*.26,s*.07,'#0003');c.translate(0,-hop*s*.25);c.scale(h.face*s/100,s/100);const b='#c98f5a';
+ el(c,-26,-18,8,8,'#fff');el(c,-6,-18,24,17,b);el(c,-14,-6,14,6,'#a8713f');el(c,12,-52,5,18,'#a8713f',-.2);el(c,20,-52,5.5,19,b,.12);el(c,20,-50,2.6,12,'#f3c3b0',.12);el(c,16,-32,15,13,b);el(c,24,-27,8,7,'#fbe9d2');el(c,19,-35,3,4,'#23160e');if(h.has){c.scale(1,1);carrot(c,34,-22,44,1.2)}c.restore()}
+function hay(c,x,y,w,h,seed){c.fillStyle='#d9a531';c.beginPath();c.moveTo(x-w/2,y);c.quadraticCurveTo(x-w*.45,y-h*.8,x-w*.1,y-h);c.quadraticCurveTo(x+w*.4,y-h*.9,x+w/2,y);c.fill();
+ c.lineWidth=2;c.lineCap='round';for(let i=0;i<w*.55;i++){const u=rnd(seed+i)*2-1,v=rnd(seed+i+70),X=x+u*w*.46,Y=y-v*h*(1-u*u*.75),a=(rnd(seed+i+140)-.5)*2.4;c.strokeStyle=['#f6d36a','#ffe797','#b9821f'][i%3];c.beginPath();c.moveTo(X-Math.cos(a)*5,Y-Math.sin(a)*5);c.lineTo(X+Math.cos(a)*5,Y+Math.sin(a)*5);c.stroke()}}
+function house(c){const X=px(L.home[0]),Y=py(L.home[1])+cs*.5,s=cs*1.6/100;c.save();c.translate(X,Y);c.scale(s,s);
+ el(c,0,0,52,8,'#0004');
+ c.fillStyle='#3b2212';c.fillRect(-38,-58,76,58);for(let i=0;i<7;i++){c.fillStyle=i%2?'#4a2c18':'#543420';c.fillRect(-36+i*10.5,-58,9.5,58)}
+ hay(c,-4,0,62,30,3);
+ ds.filter(d=>d.st=='home').forEach((d,i,h)=>donkey(c,h.length<2?0:h.length<4?(i-(h.length-1)/2)*(h.length<3?28:21):i<2?i*28-14:(i-2-(h.length-3)/2)*21,h.length>3&&i<2?-20:-2,h.length<2?46:h.length<3?40:34,{k:d.k,dir:2},0,(time||1)%60));
+ hay(c,0,1,70,13,40);
+ for(const q of[-42,34]){rr(c,q,-60,9,61,2,'#a8713f');c.fillStyle='#7d4f29';c.fillRect(q+6,-60,3,61)}
+ c.fillStyle='#b57b45';c.beginPath();c.moveTo(-42,-56);c.lineTo(0,-88);c.lineTo(43,-56);c.fill();c.strokeStyle='#8a5830';c.lineWidth=2;for(const q of[-26,-13,0,13,26]){c.beginPath();c.moveTo(q,-56);c.lineTo(q,-86+Math.abs(q)*.76);c.stroke()}
+ hay(c,0,-56,26,15,90);
+ c.lineCap='round';c.lineJoin='round';c.strokeStyle='#6b4122';c.lineWidth=11;c.beginPath();c.moveTo(-51,-50);c.lineTo(0,-91);c.lineTo(51,-50);c.stroke();c.strokeStyle='#96602f';c.lineWidth=6;c.beginPath();c.moveTo(-51,-52);c.lineTo(0,-93);c.lineTo(51,-52);c.stroke();
+ c.restore()}
+function draw(){if(!bg)return;cx.clearRect(0,0,W,H);cx.drawImage(bg,0,0,W,H);
+ const tgt=drag&&drag.cell||null;
+ if(drag||sel!=null){cx.globalAlpha=.5;for(const d of ds)if(d.st!='home')D.forEach(v=>{const a=d.x+v[0],b=d.y+v[1];if(open(a,b)&&!isHome(a,b)){cx.fillStyle='#fff';cx.beginPath();cx.roundRect(px(a)-cs*.42,py(b)-cs*.42,cs*.84,cs*.84,cs*.2);cx.fill()}});cx.globalAlpha=1}
+ if(tgt){cx.strokeStyle='#ff6a00';cx.lineWidth=3;cx.beginPath();cx.roundRect(px(tgt[0])-cs*.44,py(tgt[1])-cs*.44,cs*.88,cs*.88,cs*.2);cx.stroke()}
+ beds.forEach((b,k)=>{const v=gr[k];if(sel===k){cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(b.x,b.y,br*.45,0,7);cx.stroke()}
+  if(v>=1)carrot(cx,b.x,b.y,br*.8);else if(v>.12){const q=br*.4*v;cx.strokeStyle='#6cc25c';cx.lineWidth=br*.05;cx.lineCap='round';for(const a of[-.6,0,.6]){cx.beginPath();cx.moveTo(b.x,b.y+br*.12);cx.quadraticCurveTo(b.x+a*q*.4,b.y-q*.4,b.x+a*q,b.y+br*.12-q*1.3);cx.stroke()}}});
+ const S=[];cabs.forEach(c=>c.g>.25&&S.push([c.y,()=>cabbage(cx,px(c.x),py(c.y),cs*(c.g>=1?1:c.g*.7))]));
+ cars.forEach((_,k)=>{const[a,b]=k.split(',').map(Number);S.push([b,()=>{el(cx,px(a),py(b)+cs*.36,cs*.2,cs*.06,'#0003');carrot(cx,px(a),py(b)-cs*.02,cs*.85,.25)}])});
+ S.push([L.home[1]+.4,()=>house(cx)]);
+ ds.forEach(d=>{if(d.st=='home')return;const t=d.st=='walk'?Math.min(1,d.t/STEP):1,x=d.fx+(d.x-d.fx)*t,y=d.fy+(d.y-d.fy)*t,o=(d.k-(ds.length-1)/2)*.12;
+  S.push([y+.45,()=>{const X=px(x)+o*cs,Y=py(y)+cs*.36;donkey(cx,X,Y,cs*1.12,d,d.st=='walk'?t*Math.PI*2:0,d.st=='eat'?d.t+.01:0);
+   if(d.st=='rest'){const u=d.t/REST;cx.fillStyle='#fff6df';cx.strokeStyle='#3a2413';cx.lineJoin='round';cx.textAlign='center';cx.textBaseline='middle';for(let i=0;i<2;i++){const v=(u*1.4+i*.5)%1,zx=X+cs*(.35+i*.28)*(d.dir==3?-1:1),zy=Y-cs*(1.15+v*.7);cx.globalAlpha=Math.sin(v*Math.PI);cx.font='800 '+cs*(.42+i*.1)+"px 'Baloo 2',sans-serif";cx.lineWidth=cs*.1;const q=d.mood=='z'?'z':i?'♫':'♪';cx.strokeText(q,zx,zy);cx.fillText(q,zx,zy)}cx.globalAlpha=1}
+   if(d.st=='eat'&&d.food=='k'){rr(cx,X-cs*.26,Y-cs*2,cs*.52,cs*.56,cs*.2,'#fff');cx.fillStyle='#3a2413';cx.font='800 '+cs*.48+"px 'Baloo 2',sans-serif";cx.textAlign='center';cx.textBaseline='middle';cx.fillText('?',X,Y-cs*1.69)}}])});
+ for(const h of hares)if(h.st!='hole'){const t=Math.min(1,h.t/.55);S.push([h.fy+(h.y-h.fy)*t+.42,()=>bunny(cx,px(h.fx+(h.x-h.fx)*t),py(h.fy+(h.y-h.fy)*t)+cs*.34,cs,h,Math.sin(t*Math.PI))])}
+ S.sort((a,b)=>a[0]-b[0]).forEach(s=>s[1]());
+ if(drag)carrot(cx,drag.x,drag.y,Math.max(46,cs*1.1),.1)}
+
+/* sterowanie */
+function cellAt(x,y){let best=null,m=Math.max(cs*.95,30);for(let b=0;b<g.length;b++)for(let a=0;a<g[0].length;a++)if(free(a,b)){const q=Math.hypot(px(a)-x,py(b)-y);if(q<m){m=q;best=[a,b]}}return best}
+const free=(a,b)=>open(a,b)&&!isHome(a,b)&&!cars.has(key(a,b))&&!L.burrows.some(q=>q[0]==a&&q[1]==b)&&!ds.some(d=>d.st!='home'&&d.st!='walk'&&d.x==a&&d.y==b);
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.onpointerdown=e=>{if(drag)return;const[x,y]=pos(e);const k=beds.findIndex((b,i)=>gr[i]>=1&&Math.abs(b.x-x)<br/2&&Math.abs(b.y-y)<br/2);let src=null;
+ if(k>=0)src={bed:k};else for(const c of cars.keys()){const[a,b]=c.split(',').map(Number);if(Math.hypot(px(a)-x,py(b)-y)<cs*.6)src={car:c}}
+ if(src){cv.setPointerCapture(e.pointerId);if(src.bed!=null)gr[src.bed]=0;else cars.delete(src.car);drag={...src,id:e.pointerId,x,y,sx:x,sy:y,lift:e.pointerType=='touch'?34:0,cell:null,was:sel};sel=null;return}
+ if(sel!=null){const c=cellAt(x,y);if(c&&gr[sel]>=1){cars.set(key(...c),1);gr[sel]=0}sel=null}};
+cv.onpointermove=e=>{if(!drag||e.pointerId!=drag.id)return;const[x,y]=pos(e);if(!drag.mv&&Math.hypot(x-drag.sx,y-drag.sy)<7)return;drag.mv=1;drag.x=x;drag.y=y-drag.lift;drag.cell=cellAt(drag.x,drag.y)};
+const end=(e,ok)=>{if(!drag||e.pointerId!=drag.id)return;const d=drag;drag=null;const c=ok&&d.mv&&d.cell&&free(...d.cell)?d.cell:null;
+ if(c)cars.set(key(...c),1);else if(d.bed!=null){if(gr[d.bed]>0)left++;gr[d.bed]=1;if(ok&&!d.mv&&d.was!==d.bed)sel=d.bed}
+ else{const q=d.car.split(',').map(Number);if(free(...q)&&!(d.mv&&beds.some(b=>Math.hypot(b.x-d.x,b.y-d.y)<br)))cars.set(d.car,1);else if(!back())cars.set(d.car,1)}cnt()};
+cv.onpointerup=e=>end(e,true);cv.onpointercancel=e=>end(e,false);
+const toggle=()=>{if(over||done==ds.length)return;run=!run;btn()};
+$('go').onclick=toggle;$('re').onclick=()=>load(n);
+$('sp').onclick=()=>{speed=speed==1?2:1;$('sp').textContent='Tempo '+speed+'×'};
+let was=false;$('hp').onclick=()=>{was=run;run=false;btn();$('help').hidden=false;$('hx').focus()};$('hx').onclick=()=>{$('help').hidden=true;run=was;btn()};
+$('wn').onclick=()=>load((n+1)%LEVELS.length);$('wr').onclick=()=>load(n);
+addEventListener('keydown',e=>{if(e.code=='Space'&&e.target.tagName!='BUTTON'){e.preventDefault();toggle()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run)toggle()});
+$('lp').onclick=()=>n&&load(n-1);$('lx').onclick=()=>n<LEVELS.length-1&&load(n+1);$('lr').onclick=()=>load(n);$('ls').onclick=()=>load((n+1)%LEVELS.length);
+const ro=new ResizeObserver(()=>L&&size());ro.observe($('stage'));
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run)for(let i=0;i<speed;i++)tick(dt);else if(ds.length&&done==ds.length&&!calm)time+=dt;draw();requestAnimationFrame(loop)}
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({n}));
+const start=d=>{let q=0;try{q=+localStorage.osiolek||0}catch(e){}load(d&&LEVELS[d.n]?d.n:LEVELS[q]?q:0);requestAnimationFrame(loop)};
+hot&&hot.ready?hot.ready(start):start(hot&&hot.data);
+}</script></body></html>
